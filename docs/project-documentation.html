@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CurateStore — Project Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ===== Design Tokens ===== */
+    :root {
+      --bg-primary: #0b0b12;
+      --bg-secondary: #111119;
+      --bg-card: #161620;
+      --bg-code: #1a1a26;
+      --bg-inline-code: rgba(124, 92, 252, 0.1);
+      --bg-table-header: rgba(124, 92, 252, 0.08);
+      --bg-table-row-alt: rgba(255, 255, 255, 0.015);
+
+      --text-primary: #eeeef5;
+      --text-secondary: #a0a0b8;
+      --text-tertiary: #6a6a80;
+      --text-code: #c8b6ff;
+
+      --accent-1: #7c5cfc;
+      --accent-2: #4dd0e1;
+      --accent-1-rgb: 124, 92, 252;
+      --accent-2-rgb: 77, 208, 225;
+      --gradient-accent: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+
+      --border-color: rgba(255, 255, 255, 0.06);
+      --border-code: rgba(255, 255, 255, 0.08);
+
+      --color-green: #66bb6a;
+      --color-amber: #ffa726;
+      --color-red: #ef5350;
+      --color-cyan: #4dd0e1;
+      --color-purple: #b388ff;
+      --color-pink: #f48fb1;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+
+      --shadow-card: 0 2px 12px rgba(0,0,0,0.3), 0 0 1px rgba(255,255,255,0.05);
+      --shadow-glow: 0 0 60px rgba(var(--accent-1-rgb), 0.08);
+    }
+
+    /* ===== Reset ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.7;
+      font-size: 15px;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent-2); text-decoration: none; transition: color 0.2s; }
+    a:hover { color: var(--accent-1); }
+    img { max-width: 100%; border-radius: var(--radius-md); }
+
+    /* ===== Background Glows ===== */
+    .bg-glow {
+      position: fixed; border-radius: 50%; filter: blur(140px); opacity: 0.07; pointer-events: none; z-index: 0;
+    }
+    .bg-glow--1 { width: 600px; height: 600px; background: var(--accent-1); top: -200px; left: -200px; }
+    .bg-glow--2 { width: 500px; height: 500px; background: var(--accent-2); top: 60%; right: -180px; }
+    .bg-glow--3 { width: 450px; height: 450px; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); bottom: -100px; left: 35%; }
+
+    /* ===== Layout ===== */
+    .page { position: relative; z-index: 1; min-height: 100vh; }
+
+    /* ===== Sticky Header ===== */
+    .doc-header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(11, 11, 18, 0.82);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.7rem 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .doc-header__brand { display: flex; align-items: center; gap: 0.6rem; }
+    .doc-header__logo {
+      width: 28px; height: 28px;
+      background: var(--gradient-accent); border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .doc-header__logo svg { width: 16px; height: 16px; }
+    .doc-header__title {
+      font-size: 1rem; font-weight: 700;
+      background: var(--gradient-accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .doc-header__badge {
+      font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 0.2rem 0.55rem; border-radius: 999px;
+      background: rgba(var(--accent-1-rgb), 0.12); color: var(--accent-1); border: 1px solid rgba(var(--accent-1-rgb), 0.2);
+    }
+    .doc-header__actions { display: flex; gap: 0.5rem; }
+    .btn-download {
+      display: flex; align-items: center; gap: 0.4rem;
+      padding: 0.45rem 1rem; border-radius: var(--radius-sm);
+      font-size: 0.8rem; font-weight: 600;
+      background: var(--gradient-accent); color: #fff;
+      border: none; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-download:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(var(--accent-1-rgb), 0.3); }
+    .btn-download svg { width: 14px; height: 14px; }
+
+    /* ===== Sidebar + Content Grid ===== */
+    .doc-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      max-width: 1320px;
+      margin: 0 auto;
+      gap: 0;
+    }
+    .sidebar {
+      position: sticky; top: 52px;
+      height: calc(100vh - 52px);
+      overflow-y: auto;
+      padding: 1.5rem 1rem 2rem 1.5rem;
+      border-right: 1px solid var(--border-color);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.08) transparent;
+    }
+    .sidebar__section-title {
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--text-tertiary); margin-bottom: 0.6rem; margin-top: 1.2rem;
+    }
+    .sidebar__section-title:first-child { margin-top: 0; }
+    .sidebar__link {
+      display: block; padding: 0.35rem 0.7rem; margin-bottom: 0.15rem;
+      border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 450;
+      color: var(--text-secondary); transition: all 0.15s;
+    }
+    .sidebar__link:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+    .sidebar__link--active { color: var(--accent-1); background: rgba(var(--accent-1-rgb), 0.08); font-weight: 600; }
+
+    .content {
+      padding: 2.5rem 3rem 4rem;
+      max-width: 900px;
+    }
+
+    /* ===== Hero ===== */
+    .doc-hero {
+      margin-bottom: 3rem; padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .doc-hero__eyebrow {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+      background: var(--gradient-accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+    .doc-hero__title {
+      font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em;
+      line-height: 1.2; margin-bottom: 0.75rem;
+    }
+    .doc-hero__description {
+      font-size: 1.05rem; color: var(--text-secondary); max-width: 640px; line-height: 1.7;
+    }
+    .doc-hero__meta {
+      display: flex; flex-wrap: wrap; gap: 1.2rem; margin-top: 1.2rem;
+    }
+    .doc-hero__meta-item {
+      display: flex; align-items: center; gap: 0.4rem;
+      font-size: 0.78rem; color: var(--text-tertiary);
+    }
+    .doc-hero__meta-item svg { width: 14px; height: 14px; opacity: 0.6; }
+    .doc-hero__meta-value { color: var(--text-secondary); font-weight: 500; }
+
+    /* ===== Sections ===== */
+    .section { margin-bottom: 3rem; }
+    .section__anchor { scroll-margin-top: 70px; }
+
+    h2.section__title {
+      font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em;
+      margin-bottom: 1rem; padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    h2.section__title .section__icon {
+      width: 28px; height: 28px; border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+    }
+    h3.subsection__title {
+      font-size: 1.05rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.6rem;
+      color: var(--accent-2); letter-spacing: -0.01em;
+    }
+    h4.detail__title {
+      font-size: 0.92rem; font-weight: 600; margin-top: 1.2rem; margin-bottom: 0.4rem;
+    }
+
+    p { margin-bottom: 0.8rem; color: var(--text-secondary); }
+    ul, ol { margin-bottom: 0.8rem; padding-left: 1.3rem; }
+    li { margin-bottom: 0.35rem; color: var(--text-secondary); }
+    li strong { color: var(--text-primary); font-weight: 600; }
+
+    /* ===== Code ===== */
+    code {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.82em; font-weight: 500;
+      padding: 0.15em 0.4em; border-radius: 4px;
+      background: var(--bg-inline-code); color: var(--text-code);
+    }
+    pre {
+      background: var(--bg-code); border: 1px solid var(--border-code);
+      border-radius: var(--radius-md); padding: 1.2rem 1.4rem;
+      overflow-x: auto; margin-bottom: 1rem;
+      scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.08) transparent;
+    }
+    pre code {
+      background: none; padding: 0; font-size: 0.82rem; line-height: 1.8;
+      color: var(--text-secondary);
+    }
+    .code-label {
+      display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 0.15rem 0.5rem; border-radius: 4px 4px 0 0;
+      background: var(--bg-code); border: 1px solid var(--border-code); border-bottom: none;
+      color: var(--text-tertiary); margin-bottom: -1px; position: relative; z-index: 1;
+    }
+
+    /* ===== Tables ===== */
+    .table-wrapper { overflow-x: auto; margin-bottom: 1.2rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      text-align: left; padding: 0.7rem 1rem; font-weight: 700; font-size: 0.75rem;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary);
+      background: var(--bg-table-header); border-bottom: 1px solid var(--border-color);
+    }
+    td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+    tr:last-child td { border-bottom: none; }
+    tr:nth-child(even) td { background: var(--bg-table-row-alt); }
+
+    /* ===== Cards ===== */
+    .card-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem; margin-bottom: 1.2rem;
+    }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg); padding: 1.2rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .feature-card:hover { border-color: rgba(var(--accent-1-rgb), 0.2); transform: translateY(-2px); }
+    .feature-card__icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .feature-card__title { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.3rem; color: var(--text-primary); }
+    .feature-card__desc { font-size: 0.8rem; color: var(--text-tertiary); line-height: 1.5; margin: 0; }
+
+    /* ===== Callouts ===== */
+    .callout {
+      display: flex; gap: 0.75rem; padding: 1rem 1.2rem;
+      border-radius: var(--radius-md); margin-bottom: 1rem;
+      border-left: 3px solid;
+    }
+    .callout--info { background: rgba(77, 208, 225, 0.05); border-left-color: var(--accent-2); }
+    .callout--tip { background: rgba(102, 187, 106, 0.05); border-left-color: var(--color-green); }
+    .callout--warning { background: rgba(255, 167, 38, 0.05); border-left-color: var(--color-amber); }
+    .callout__icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .callout__text { font-size: 0.85rem; color: var(--text-secondary); }
+    .callout__text strong { color: var(--text-primary); }
+
+    /* ===== File Tree ===== */
+    .file-tree {
+      background: var(--bg-code); border: 1px solid var(--border-code);
+      border-radius: var(--radius-md); padding: 1.2rem 1.4rem;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+      line-height: 1.9; margin-bottom: 1.2rem; color: var(--text-secondary);
+    }
+    .file-tree .dir { color: var(--accent-2); font-weight: 600; }
+    .file-tree .file { color: var(--text-secondary); }
+    .file-tree .comment { color: var(--text-tertiary); font-style: italic; }
+
+    /* ===== Tags ===== */
+    .tag {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      padding: 0.2rem 0.55rem; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 600;
+    }
+    .tag--react { background: rgba(97, 218, 251, 0.1); color: #61dafb; }
+    .tag--vite { background: rgba(189, 52, 254, 0.1); color: #bd34fe; }
+    .tag--css { background: rgba(38, 166, 91, 0.1); color: #26a65b; }
+    .tag--js { background: rgba(240, 219, 79, 0.1); color: #f0db4f; }
+
+    /* ===== Component Diagram ===== */
+    .diagram {
+      background: var(--bg-code); border: 1px solid var(--border-code);
+      border-radius: var(--radius-md); padding: 1.5rem;
+      margin-bottom: 1.2rem; text-align: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+      line-height: 2.2; color: var(--text-secondary);
+    }
+    .diagram .node {
+      display: inline-block; padding: 0.3rem 0.8rem;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-code);
+      background: var(--bg-card); color: var(--text-primary); font-weight: 600;
+    }
+    .diagram .node--root { background: var(--gradient-accent); color: #fff; border: none; }
+    .diagram .arrow { color: var(--text-tertiary); margin: 0 0.3rem; }
+
+    /* ===== Back to Top ===== */
+    .back-top {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 99;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--gradient-accent); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      border: none; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(var(--accent-1-rgb), 0.3);
+      opacity: 0; transform: translateY(10px);
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .back-top--visible { opacity: 1; transform: translateY(0); }
+    .back-top:hover { transform: translateY(-2px) scale(1.05); }
+    .back-top svg { width: 18px; height: 18px; }
+
+    /* ===== Footer ===== */
+    .doc-footer {
+      border-top: 1px solid var(--border-color); padding: 1.5rem 2rem;
+      text-align: center; font-size: 0.78rem; color: var(--text-tertiary);
+    }
+
+    /* ===== Print Styles ===== */
+    @media print {
+      .doc-header, .sidebar, .back-top, .bg-glow { display: none !important; }
+      .doc-layout { grid-template-columns: 1fr; }
+      .content { max-width: 100%; padding: 1rem; }
+      body { background: #fff; color: #111; font-size: 12px; }
+      pre, .file-tree, .diagram { background: #f5f5f5; border-color: #ddd; }
+      code { background: #eee; color: #333; }
+      .feature-card { border-color: #ddd; }
+      a { color: #7c5cfc; }
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 900px) {
+      .doc-layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .content { padding: 1.5rem 1.2rem 3rem; }
+      .doc-header { padding: 0.6rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-glow bg-glow--1"></div>
+<div class="bg-glow bg-glow--2"></div>
+<div class="bg-glow bg-glow--3"></div>
+
+<div class="page">
+
+  <!-- ===== Header ===== -->
+  <header class="doc-header">
+    <div class="doc-header__brand">
+      <div class="doc-header__logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+          <path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+      </div>
+      <span class="doc-header__title">CurateStore</span>
+      <span class="doc-header__badge">Documentation v1.0</span>
+    </div>
+    <div class="doc-header__actions">
+      <button class="btn-download" onclick="window.print()" title="Print or save as PDF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Layout ===== -->
+  <div class="doc-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar__section-title">Getting Started</div>
+      <a class="sidebar__link sidebar__link--active" href="#overview">Overview</a>
+      <a class="sidebar__link" href="#tech-stack">Tech Stack</a>
+      <a class="sidebar__link" href="#quick-start">Quick Start</a>
+
+      <div class="sidebar__section-title">Architecture</div>
+      <a class="sidebar__link" href="#project-structure">Project Structure</a>
+      <a class="sidebar__link" href="#component-tree">Component Tree</a>
+      <a class="sidebar__link" href="#data-model">Data Model</a>
+
+      <div class="sidebar__section-title">Features</div>
+      <a class="sidebar__link" href="#product-cards">Product Cards</a>
+      <a class="sidebar__link" href="#search">Search</a>
+      <a class="sidebar__link" href="#category-filter">Category Filter</a>
+      <a class="sidebar__link" href="#sorting">Sorting</a>
+      <a class="sidebar__link" href="#responsive">Responsive Layout</a>
+
+      <div class="sidebar__section-title">Skills Demonstrated</div>
+      <a class="sidebar__link" href="#react-skills">React Concepts</a>
+      <a class="sidebar__link" href="#css-techniques">CSS Techniques</a>
+
+      <div class="sidebar__section-title">Reference</div>
+      <a class="sidebar__link" href="#component-api">Component API</a>
+      <a class="sidebar__link" href="#design-tokens">Design Tokens</a>
+      <a class="sidebar__link" href="#seo">SEO & Accessibility</a>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+
+      <!-- Hero -->
+      <div class="doc-hero">
+        <div class="doc-hero__eyebrow">Project Documentation</div>
+        <h1 class="doc-hero__title">CurateStore — Product Catalog</h1>
+        <p class="doc-hero__description">
+          A premium React-based product catalog application featuring real-time search, category filtering,
+          multi-criteria sorting, and a stunning dark-mode UI with glassmorphism and micro-animations.
+          Built as a portfolio-grade demonstration of modern frontend skills.
+        </p>
+        <div class="doc-hero__meta">
+          <div class="doc-hero__meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span class="doc-hero__meta-value">July 2026</span>
+          </div>
+          <div class="doc-hero__meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span class="doc-hero__meta-value">React + Vite</span>
+          </div>
+          <div class="doc-hero__meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="doc-hero__meta-value">12 Products · 5 Categories</span>
+          </div>
+          <div class="doc-hero__meta-item">
+            <span class="tag tag--react">React</span>
+            <span class="tag tag--vite">Vite</span>
+            <span class="tag tag--css">CSS</span>
+            <span class="tag tag--js">JavaScript</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== OVERVIEW ===== -->
+      <section class="section" id="overview">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">📋</span> Overview</h2>
+        <p>
+          <strong>CurateStore</strong> is a frontend-only e-commerce product catalog that showcases core React skills:
+          component composition, state management, array manipulation (<code>map</code>, <code>filter</code>, <code>sort</code>),
+          and props-driven architecture — all wrapped in a visually polished, responsive UI.
+        </p>
+
+        <div class="card-grid">
+          <div class="feature-card">
+            <div class="feature-card__icon">🃏</div>
+            <div class="feature-card__title">Product Cards</div>
+            <p class="feature-card__desc">Rich cards with images, ratings, badges, pricing, hover overlays, and add-to-cart actions.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__icon">🔍</div>
+            <div class="feature-card__title">Live Search</div>
+            <p class="feature-card__desc">Real-time multi-field search across product name, description, category, and tags.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__icon">🏷️</div>
+            <div class="feature-card__title">Category Filter</div>
+            <p class="feature-card__desc">Animated pill buttons with product count per category. Instantly toggleable.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__icon">📊</div>
+            <div class="feature-card__title">Multi-Sort</div>
+            <p class="feature-card__desc">Sort by price, rating, reviews, or name — all computed via useMemo for performance.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__icon">📱</div>
+            <div class="feature-card__title">Responsive</div>
+            <p class="feature-card__desc">Adaptive grid from 3 → 2 → 1 columns with mobile-optimized controls.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__icon">✨</div>
+            <div class="feature-card__title">Premium UI</div>
+            <p class="feature-card__desc">Dark glassmorphism, gradient accents, shimmer loaders, and micro-animations.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TECH STACK ===== -->
+      <section class="section" id="tech-stack">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">⚙️</span> Tech Stack</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Framework</strong></td><td>React 19</td><td>Component-based UI rendering</td></tr>
+              <tr><td><strong>Build Tool</strong></td><td>Vite 8</td><td>Lightning-fast HMR & bundling</td></tr>
+              <tr><td><strong>Language</strong></td><td>JavaScript (ES2022+)</td><td>Modern syntax: optional chaining, destructuring, template literals</td></tr>
+              <tr><td><strong>Styling</strong></td><td>Vanilla CSS</td><td>Custom properties, gradients, animations, media queries</td></tr>
+              <tr><td><strong>Typography</strong></td><td>Inter (Google Fonts)</td><td>Modern, highly legible sans-serif</td></tr>
+              <tr><td><strong>Icons</strong></td><td>Inline SVG (Lucide)</td><td>Zero-dependency, tree-shakeable icons</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout--info">
+          <span class="callout__icon">💡</span>
+          <div class="callout__text"><strong>No external UI libraries.</strong> All styling, animations, and layout are custom-built CSS — demonstrating fundamental CSS mastery without framework abstraction.</div>
+        </div>
+      </section>
+
+      <!-- ===== QUICK START ===== -->
+      <section class="section" id="quick-start">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🚀</span> Quick Start</h2>
+
+        <h3 class="subsection__title">Prerequisites</h3>
+        <ul>
+          <li><strong>Node.js</strong> ≥ 18.x</li>
+          <li><strong>npm</strong> ≥ 9.x (bundled with Node)</li>
+        </ul>
+
+        <h3 class="subsection__title">Installation</h3>
+        <span class="code-label">Terminal</span>
+        <pre><code><span style="color:var(--text-tertiary)"># Clone or navigate to the project</span>
+cd "Product Catalog"
+
+<span style="color:var(--text-tertiary)"># Install dependencies</span>
+npm install
+
+<span style="color:var(--text-tertiary)"># Start development server</span>
+npm run dev
+
+<span style="color:var(--text-tertiary)"># Build for production</span>
+npm run build
+
+<span style="color:var(--text-tertiary)"># Preview production build</span>
+npm run preview</code></pre>
+
+        <div class="callout callout--tip">
+          <span class="callout__icon">✅</span>
+          <div class="callout__text"><strong>Zero configuration needed.</strong> Vite handles JSX transformation, asset imports, and hot module replacement out of the box.</div>
+        </div>
+      </section>
+
+      <!-- ===== PROJECT STRUCTURE ===== -->
+      <section class="section" id="project-structure">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">📁</span> Project Structure</h2>
+
+        <div class="file-tree">
+<span class="dir">Product Catalog/</span>
+├── <span class="file">index.html</span>              <span class="comment">← SEO-optimized entry point</span>
+├── <span class="file">package.json</span>
+├── <span class="file">vite.config.js</span>
+├── <span class="dir">public/</span>
+│   └── <span class="file">favicon.svg</span>           <span class="comment">← Gradient SVG favicon</span>
+└── <span class="dir">src/</span>
+    ├── <span class="file">main.jsx</span>              <span class="comment">← React DOM entry</span>
+    ├── <span class="file">App.jsx</span>               <span class="comment">← Root component (state & logic)</span>
+    ├── <span class="file">App.css</span>               <span class="comment">← Complete design system (~600 lines)</span>
+    ├── <span class="file">index.css</span>             <span class="comment">← Minimal global reset</span>
+    ├── <span class="dir">components/</span>
+    │   ├── <span class="file">Header.jsx</span>        <span class="comment">← Brand logo, cart, user nav</span>
+    │   ├── <span class="file">SearchBar.jsx</span>     <span class="comment">← Search input with focus animation</span>
+    │   ├── <span class="file">CategoryFilter.jsx</span><span class="comment">← Pill-based category selector</span>
+    │   ├── <span class="file">SortDropdown.jsx</span>  <span class="comment">← Sort-by select dropdown</span>
+    │   ├── <span class="file">ProductCard.jsx</span>   <span class="comment">← Card + StarRating subcomponent</span>
+    │   └── <span class="file">ProductGrid.jsx</span>   <span class="comment">← Grid layout + empty state</span>
+    ├── <span class="dir">data/</span>
+    │   └── <span class="file">products.js</span>       <span class="comment">← 12 products, categories, sort options</span>
+    └── <span class="dir">assets/products/</span>
+        ├── <span class="file">headphones.png</span>
+        ├── <span class="file">smartwatch.png</span>
+        ├── <span class="file">speaker.png</span>
+        ├── <span class="file">keyboard.png</span>
+        ├── <span class="file">camera.png</span>
+        └── <span class="file">backpack.png</span>      <span class="comment">← AI-generated product images</span>
+        </div>
+      </section>
+
+      <!-- ===== COMPONENT TREE ===== -->
+      <section class="section" id="component-tree">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🌳</span> Component Tree</h2>
+        <p>All state lives in <code>App.jsx</code> and flows downward via props — a clean, predictable unidirectional data flow pattern.</p>
+
+        <div class="diagram">
+          <span class="node node--root">App</span>
+          <br>
+          <span class="arrow">├──</span> <span class="node">Header</span>
+          <span style="color:var(--text-tertiary); font-size:0.75rem;"> (cartCount)</span>
+          <br>
+          <span class="arrow">├──</span> <span class="node">SearchBar</span>
+          <span style="color:var(--text-tertiary); font-size:0.75rem;"> (searchQuery, onSearchChange, resultCount, totalCount)</span>
+          <br>
+          <span class="arrow">├──</span> <span class="node">CategoryFilter</span>
+          <span style="color:var(--text-tertiary); font-size:0.75rem;"> (categories, activeCategory, onCategoryChange, productCounts)</span>
+          <br>
+          <span class="arrow">├──</span> <span class="node">SortDropdown</span>
+          <span style="color:var(--text-tertiary); font-size:0.75rem;"> (sortBy, onSortChange, sortOptions)</span>
+          <br>
+          <span class="arrow">└──</span> <span class="node">ProductGrid</span>
+          <span style="color:var(--text-tertiary); font-size:0.75rem;"> (products[])</span>
+          <br>
+          <span style="margin-left: 3rem;" class="arrow">└──</span> <span class="node">ProductCard</span>
+          <span style="color:var(--text-tertiary); font-size:0.75rem;"> (product, index)</span>
+          <br>
+          <span style="margin-left: 6rem;" class="arrow">└──</span> <span class="node">StarRating</span>
+          <span style="color:var(--text-tertiary); font-size:0.75rem;"> (rating, size)</span>
+        </div>
+      </section>
+
+      <!-- ===== DATA MODEL ===== -->
+      <section class="section" id="data-model">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🗄️</span> Data Model</h2>
+
+        <h3 class="subsection__title">Product Object Shape</h3>
+        <span class="code-label">TypeScript-style definition</span>
+        <pre><code><span style="color:var(--color-purple)">interface</span> <span style="color:var(--accent-2)">Product</span> {
+  <span style="color:var(--color-cyan)">id</span>:            <span style="color:var(--color-amber)">number</span>       <span style="color:var(--text-tertiary)">// Unique identifier</span>
+  <span style="color:var(--color-cyan)">name</span>:          <span style="color:var(--color-amber)">string</span>       <span style="color:var(--text-tertiary)">// Display name</span>
+  <span style="color:var(--color-cyan)">description</span>:   <span style="color:var(--color-amber)">string</span>       <span style="color:var(--text-tertiary)">// Product description</span>
+  <span style="color:var(--color-cyan)">price</span>:         <span style="color:var(--color-amber)">number</span>       <span style="color:var(--text-tertiary)">// Current price (USD)</span>
+  <span style="color:var(--color-cyan)">originalPrice</span>: <span style="color:var(--color-amber)">number|null</span>  <span style="color:var(--text-tertiary)">// Pre-discount price</span>
+  <span style="color:var(--color-cyan)">category</span>:      <span style="color:var(--color-amber)">string</span>       <span style="color:var(--text-tertiary)">// One of the 5 categories</span>
+  <span style="color:var(--color-cyan)">rating</span>:        <span style="color:var(--color-amber)">number</span>       <span style="color:var(--text-tertiary)">// 1.0 – 5.0 star rating</span>
+  <span style="color:var(--color-cyan)">reviews</span>:       <span style="color:var(--color-amber)">number</span>       <span style="color:var(--text-tertiary)">// Number of user reviews</span>
+  <span style="color:var(--color-cyan)">image</span>:         <span style="color:var(--color-amber)">string</span>       <span style="color:var(--text-tertiary)">// Imported image module</span>
+  <span style="color:var(--color-cyan)">badge</span>:         <span style="color:var(--color-amber)">string|null</span>  <span style="color:var(--text-tertiary)">// Badge label (e.g., "Best Seller")</span>
+  <span style="color:var(--color-cyan)">inStock</span>:       <span style="color:var(--color-amber)">boolean</span>      <span style="color:var(--text-tertiary)">// Availability flag</span>
+  <span style="color:var(--color-cyan)">tags</span>:          <span style="color:var(--color-amber)">string[]</span>     <span style="color:var(--text-tertiary)">// Searchable keyword tags</span>
+}</code></pre>
+
+        <h3 class="subsection__title">Categories</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Category</th><th>Products</th><th>Example Items</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Audio</strong></td><td>4</td><td>Nova Pro Headphones, Echo Sphere Speaker, Studio Monitor, Bass Cannon Mini</td></tr>
+              <tr><td><strong>Wearables</strong></td><td>2</td><td>Pulse Smartwatch X, Vital Band Pro</td></tr>
+              <tr><td><strong>Peripherals</strong></td><td>2</td><td>Apex MK-75 Keyboard, ThunderBolt Mechanical Pad</td></tr>
+              <tr><td><strong>Cameras</strong></td><td>2</td><td>Zenith Mirrorless Camera, LensCraft 50mm f/1.4</td></tr>
+              <tr><td><strong>Accessories</strong></td><td>2</td><td>Urban Shield Backpack, Explorer Sling Pack</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== PRODUCT CARDS ===== -->
+      <section class="section" id="product-cards">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🃏</span> Product Cards</h2>
+        <p>Each card is rendered by the <code>ProductCard</code> component and includes:</p>
+        <ul>
+          <li><strong>Image</strong> — Lazy-loaded with a shimmer skeleton placeholder via <code>onLoad</code> callback</li>
+          <li><strong>Badge</strong> — Dynamic gradient badges (Best Seller, New, Sale, Top Rated, Popular, Editor's Choice)</li>
+          <li><strong>Discount tag</strong> — Auto-calculated percentage from <code>originalPrice</code> vs <code>price</code></li>
+          <li><strong>Star rating</strong> — Custom SVG-based <code>StarRating</code> subcomponent with half-star support</li>
+          <li><strong>Review count</strong> — Locale-formatted number display</li>
+          <li><strong>Hover overlay</strong> — Wishlist ♡ and Quick View 👁 action buttons slide in on hover</li>
+          <li><strong>Out-of-stock overlay</strong> — Semi-transparent cover with disabled "Notify Me" button</li>
+          <li><strong>Add to Cart</strong> — Gradient button with hover glow animation</li>
+          <li><strong>Staggered entrance</strong> — Each card animates in with a <code>60ms × index</code> delay</li>
+        </ul>
+      </section>
+
+      <!-- ===== SEARCH ===== -->
+      <section class="section" id="search">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🔍</span> Search</h2>
+        <p>The search bar filters products in real-time across <strong>four fields</strong>:</p>
+        <ol>
+          <li><code>product.name</code></li>
+          <li><code>product.description</code></li>
+          <li><code>product.category</code></li>
+          <li><code>product.tags[]</code> — each tag is individually checked</li>
+        </ol>
+
+        <span class="code-label">App.jsx — Search logic</span>
+        <pre><code><span style="color:var(--text-tertiary)">// Multi-field search using filter() + includes()</span>
+<span style="color:var(--color-purple)">if</span> (searchQuery.trim()) {
+  <span style="color:var(--color-purple)">const</span> query = searchQuery.toLowerCase().trim();
+  result = result.<span style="color:var(--color-cyan)">filter</span>(<span style="color:var(--color-amber)">(product)</span> =>
+    product.name.toLowerCase().includes(query) ||
+    product.description.toLowerCase().includes(query) ||
+    product.category.toLowerCase().includes(query) ||
+    product.tags.<span style="color:var(--color-cyan)">some</span>(<span style="color:var(--color-amber)">(tag)</span> => tag.toLowerCase().includes(query))
+  );
+}</code></pre>
+
+        <h3 class="subsection__title">UX Features</h3>
+        <ul>
+          <li><strong>Gradient border glow</strong> on focus (CSS <code>::before</code> pseudo-element mask trick)</li>
+          <li><strong>Clear button</strong> (✕) appears when input is non-empty</li>
+          <li><strong>Result counter</strong> — shows "X of Y" products matching</li>
+          <li><strong>Composable with category filter</strong> — search and filter work simultaneously</li>
+        </ul>
+      </section>
+
+      <!-- ===== CATEGORY FILTER ===== -->
+      <section class="section" id="category-filter">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🏷️</span> Category Filter</h2>
+        <p>Implemented as horizontally-scrollable pill buttons, each showing a product count badge.</p>
+
+        <span class="code-label">App.jsx — Category filtering</span>
+        <pre><code><span style="color:var(--text-tertiary)">// Category filter using filter()</span>
+<span style="color:var(--color-purple)">if</span> (activeCategory !== <span style="color:var(--color-green)">'All'</span>) {
+  result = result.<span style="color:var(--color-cyan)">filter</span>(
+    <span style="color:var(--color-amber)">(product)</span> => product.category === activeCategory
+  );
+}</code></pre>
+
+        <h3 class="subsection__title">Available Categories</h3>
+        <p>
+          <code>All</code> · <code>Audio</code> · <code>Wearables</code> · <code>Peripherals</code> · <code>Cameras</code> · <code>Accessories</code>
+        </p>
+        <p>The "All" category shows all products. Selecting a category applies instantly and combines with the active search query.</p>
+      </section>
+
+      <!-- ===== SORTING ===== -->
+      <section class="section" id="sorting">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">📊</span> Sorting</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Sort Option</th><th>Logic</th><th>Direction</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Featured</strong></td><td>Original array order</td><td>—</td></tr>
+              <tr><td><strong>Price: Low to High</strong></td><td><code>a.price - b.price</code></td><td>Ascending</td></tr>
+              <tr><td><strong>Price: High to Low</strong></td><td><code>b.price - a.price</code></td><td>Descending</td></tr>
+              <tr><td><strong>Highest Rated</strong></td><td><code>b.rating - a.rating</code></td><td>Descending</td></tr>
+              <tr><td><strong>Most Reviewed</strong></td><td><code>b.reviews - a.reviews</code></td><td>Descending</td></tr>
+              <tr><td><strong>Name: A to Z</strong></td><td><code>a.name.localeCompare(b.name)</code></td><td>Ascending</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout--info">
+          <span class="callout__icon">⚡</span>
+          <div class="callout__text"><strong>Performance note:</strong> Sorting is computed inside a <code>useMemo</code> hook, so it only recalculates when <code>searchQuery</code>, <code>activeCategory</code>, or <code>sortBy</code> state values change.</div>
+        </div>
+      </section>
+
+      <!-- ===== RESPONSIVE ===== -->
+      <section class="section" id="responsive">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">📱</span> Responsive Layout</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Breakpoint</th><th>Grid Columns</th><th>Layout Changes</th></tr></thead>
+            <tbody>
+              <tr><td><strong>≥ 1024px</strong> (Desktop)</td><td>3 columns</td><td>Full toolbar row, side-by-side controls</td></tr>
+              <tr><td><strong>769–1023px</strong> (Tablet)</td><td>2 columns</td><td>Controls stack, stacked toolbar</td></tr>
+              <tr><td><strong>481–768px</strong> (Mobile)</td><td>2 columns (narrower)</td><td>Compact cards, full-width search</td></tr>
+              <tr><td><strong>≤ 480px</strong> (Small)</td><td>1 column</td><td>Full-width cards, stacked pricing/cart</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <span class="code-label">App.css — Grid breakpoints</span>
+        <pre><code><span style="color:var(--text-tertiary)">/* Default: auto-fill with 310px minimum */</span>
+.product-grid {
+  display: grid;
+  grid-template-columns: <span style="color:var(--color-cyan)">repeat(auto-fill, minmax(310px, 1fr))</span>;
+  gap: 1.5rem;
+}
+
+<span style="color:var(--text-tertiary)">/* Tablet */</span>
+<span style="color:var(--color-purple)">@media</span> (max-width: 768px) {
+  .product-grid { grid-template-columns: <span style="color:var(--color-cyan)">repeat(auto-fill, minmax(260px, 1fr))</span>; }
+}
+
+<span style="color:var(--text-tertiary)">/* Mobile */</span>
+<span style="color:var(--color-purple)">@media</span> (max-width: 480px) {
+  .product-grid { grid-template-columns: <span style="color:var(--color-cyan)">1fr</span>; }
+}</code></pre>
+      </section>
+
+      <!-- ===== REACT SKILLS ===== -->
+      <section class="section" id="react-skills">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">⚛️</span> React Concepts Demonstrated</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Concept</th><th>Where Used</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong><code>map()</code></strong></td>
+                <td>ProductGrid, CategoryFilter, SortDropdown, StarRating</td>
+                <td>Iterates over arrays to render lists of JSX elements with <code>key</code> prop</td>
+              </tr>
+              <tr>
+                <td><strong><code>filter()</code></strong></td>
+                <td>App.jsx (filteredProducts)</td>
+                <td>Category filtering and multi-field search across product data</td>
+              </tr>
+              <tr>
+                <td><strong>Props</strong></td>
+                <td>Every child component</td>
+                <td>Data and callbacks passed down from App to each child — no prop drilling beyond 2 levels</td>
+              </tr>
+              <tr>
+                <td><strong><code>useState</code></strong></td>
+                <td>App (search, category, sort), SearchBar (focus), ProductCard (hover, imageLoaded)</td>
+                <td>Local component state for interactive UI elements</td>
+              </tr>
+              <tr>
+                <td><strong><code>useMemo</code></strong></td>
+                <td>App (filteredProducts, productCounts)</td>
+                <td>Memoized derived data — avoids recomputing on every render</td>
+              </tr>
+              <tr>
+                <td><strong><code>useCallback</code></strong></td>
+                <td>App (handleSearchChange, handleCategoryChange, handleSortChange)</td>
+                <td>Stabilized callback references to prevent child re-renders</td>
+              </tr>
+              <tr>
+                <td><strong>Component Composition</strong></td>
+                <td>Entire app</td>
+                <td>7 focused components assembled hierarchically with clear responsibilities</td>
+              </tr>
+              <tr>
+                <td><strong>Conditional Rendering</strong></td>
+                <td>ProductCard, ProductGrid, SearchBar</td>
+                <td>Badges, discounts, empty state, clear button, out-of-stock overlays</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== CSS TECHNIQUES ===== -->
+      <section class="section" id="css-techniques">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🎨</span> CSS Techniques</h2>
+
+        <div class="card-grid">
+          <div class="feature-card">
+            <div class="feature-card__title">Custom Properties</div>
+            <p class="feature-card__desc">50+ CSS variables for colors, spacing, radii, shadows, and transitions — a complete design token system.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__title">Glassmorphism</div>
+            <p class="feature-card__desc">Frosted-glass header with <code>backdrop-filter: blur(20px)</code> and semi-transparent backgrounds.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__title">Gradient Text</div>
+            <p class="feature-card__desc"><code>background-clip: text</code> on hero title, brand name, and product prices for vibrant accent coloring.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__title">Shimmer Skeleton</div>
+            <p class="feature-card__desc">Animated gradient placeholder while images load using <code>background-size</code> animation.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__title">Mask-Composite Border</div>
+            <p class="feature-card__desc">Search bar focus glow uses <code>::before</code> with <code>mask-composite: exclude</code> for a gradient border effect.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__title">Staggered Animation</div>
+            <p class="feature-card__desc">Product cards use <code>animation-delay: index × 60ms</code> for a cascading entrance effect.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== COMPONENT API ===== -->
+      <section class="section" id="component-api">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🔌</span> Component API Reference</h2>
+
+        <h3 class="subsection__title">Header</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>cartCount</code></td><td><code>number</code></td><td>Badge count on the cart icon</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection__title">SearchBar</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>searchQuery</code></td><td><code>string</code></td><td>Current search input value</td></tr>
+              <tr><td><code>onSearchChange</code></td><td><code>(value: string) => void</code></td><td>Callback when input changes</td></tr>
+              <tr><td><code>resultCount</code></td><td><code>number</code></td><td>Number of filtered results</td></tr>
+              <tr><td><code>totalCount</code></td><td><code>number</code></td><td>Total number of products</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection__title">CategoryFilter</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>categories</code></td><td><code>string[]</code></td><td>Array of category names</td></tr>
+              <tr><td><code>activeCategory</code></td><td><code>string</code></td><td>Currently selected category</td></tr>
+              <tr><td><code>onCategoryChange</code></td><td><code>(cat: string) => void</code></td><td>Callback when category is clicked</td></tr>
+              <tr><td><code>productCounts</code></td><td><code>Record&lt;string, number&gt;</code></td><td>Product count per category</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection__title">SortDropdown</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>sortBy</code></td><td><code>string</code></td><td>Current sort value</td></tr>
+              <tr><td><code>onSortChange</code></td><td><code>(value: string) => void</code></td><td>Callback when sort selection changes</td></tr>
+              <tr><td><code>sortOptions</code></td><td><code>{ value, label }[]</code></td><td>Array of sort option objects</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection__title">ProductGrid</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>products</code></td><td><code>Product[]</code></td><td>Filtered & sorted product array to render</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection__title">ProductCard</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>product</code></td><td><code>Product</code></td><td>Single product data object</td></tr>
+              <tr><td><code>index</code></td><td><code>number</code></td><td>Array index for staggered animation delay</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection__title">StarRating</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>rating</code></td><td><code>number</code></td><td>—</td><td>Rating value (1.0 – 5.0)</td></tr>
+              <tr><td><code>size</code></td><td><code>number</code></td><td><code>14</code></td><td>SVG star size in pixels</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== DESIGN TOKENS ===== -->
+      <section class="section" id="design-tokens">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🎯</span> Design Tokens</h2>
+
+        <h3 class="subsection__title">Color Palette</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Token</th><th>Value</th><th>Usage</th></tr></thead>
+            <tbody>
+              <tr><td><code>--bg-primary</code></td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#0a0a0f;border:1px solid rgba(255,255,255,0.1);vertical-align:middle;margin-right:6px;"></span><code>#0a0a0f</code></td><td>Page background</td></tr>
+              <tr><td><code>--bg-card</code></td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#16161f;border:1px solid rgba(255,255,255,0.1);vertical-align:middle;margin-right:6px;"></span><code>#16161f</code></td><td>Product card background</td></tr>
+              <tr><td><code>--accent-1</code></td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#7c5cfc;vertical-align:middle;margin-right:6px;"></span><code>#7c5cfc</code></td><td>Primary accent (purple)</td></tr>
+              <tr><td><code>--accent-2</code></td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#4dd0e1;vertical-align:middle;margin-right:6px;"></span><code>#4dd0e1</code></td><td>Secondary accent (teal)</td></tr>
+              <tr><td><code>--text-primary</code></td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#f0f0f5;border:1px solid rgba(255,255,255,0.1);vertical-align:middle;margin-right:6px;"></span><code>#f0f0f5</code></td><td>Headings, emphasis text</td></tr>
+              <tr><td><code>--text-secondary</code></td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#a0a0b8;vertical-align:middle;margin-right:6px;"></span><code>#a0a0b8</code></td><td>Body text, descriptions</td></tr>
+              <tr><td><code>--star-color</code></td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#f5a623;vertical-align:middle;margin-right:6px;"></span><code>#f5a623</code></td><td>Star rating fill</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection__title">Animation Timings</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Token</th><th>Value</th><th>Usage</th></tr></thead>
+            <tbody>
+              <tr><td><code>--transition-fast</code></td><td><code>150ms</code></td><td>Hover state changes, button clicks</td></tr>
+              <tr><td><code>--transition-base</code></td><td><code>250ms</code></td><td>Card transitions, focus states</td></tr>
+              <tr><td><code>--transition-slow</code></td><td><code>400ms</code></td><td>Image zoom, card lift</td></tr>
+              <tr><td><code>--transition-spring</code></td><td><code>500ms</code></td><td>Bouncy spring animations</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== SEO ===== -->
+      <section class="section" id="seo">
+        <div class="section__anchor"></div>
+        <h2 class="section__title"><span class="section__icon">🌐</span> SEO &amp; Accessibility</h2>
+
+        <h3 class="subsection__title">SEO</h3>
+        <ul>
+          <li><strong>Title tag</strong> — <code>CurateStore — Premium Tech Product Catalog</code></li>
+          <li><strong>Meta description</strong> — Descriptive summary for search engines</li>
+          <li><strong>Open Graph tags</strong> — <code>og:title</code>, <code>og:description</code>, <code>og:type</code> for social sharing</li>
+          <li><strong>Theme color</strong> — <code>#0a0a0f</code> for mobile browsers</li>
+          <li><strong>Semantic HTML</strong> — <code>&lt;header&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;footer&gt;</code>, <code>&lt;section&gt;</code>, <code>&lt;article&gt;</code>, <code>&lt;nav&gt;</code></li>
+          <li><strong>Single <code>&lt;h1&gt;</code></strong> — "CurateStore" in the header, <code>&lt;h2&gt;</code> for hero, <code>&lt;h3&gt;</code> for product names</li>
+        </ul>
+
+        <h3 class="subsection__title">Accessibility</h3>
+        <ul>
+          <li><strong>ARIA labels</strong> — All icon-only buttons have descriptive <code>aria-label</code> attributes</li>
+          <li><strong>Unique IDs</strong> — Every interactive section has a descriptive <code>id</code> for testing</li>
+          <li><strong>Alt text</strong> — All product images use the product name as <code>alt</code> text</li>
+          <li><strong>Keyboard navigation</strong> — All buttons and inputs are focusable with visible focus rings</li>
+          <li><strong>Color contrast</strong> — Text meets WCAG AA requirements on dark backgrounds</li>
+          <li><strong>Disabled state</strong> — Out-of-stock items have <code>disabled</code> attribute with visual indication</li>
+        </ul>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="doc-footer">
+    &copy; 2026 CurateStore — Project Documentation. Built with React &amp; Vite. Designed with ❤️.
+  </footer>
+
+</div>
+
+<!-- Back to top button -->
+<button class="back-top" id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="18 15 12 9 6 15"/>
+  </svg>
+</button>
+
+<script>
+  // Back to top visibility
+  const backTopBtn = document.getElementById('back-top');
+  window.addEventListener('scroll', () => {
+    backTopBtn.classList.toggle('back-top--visible', window.scrollY > 400);
+  });
+
+  // Active sidebar link tracking
+  const sections = document.querySelectorAll('.section[id]');
+  const sidebarLinks = document.querySelectorAll('.sidebar__link');
+
+  const observerOptions = { rootMargin: '-20% 0px -70% 0px' };
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        sidebarLinks.forEach((link) => {
+          link.classList.toggle(
+            'sidebar__link--active',
+            link.getAttribute('href') === `#${entry.target.id}`
+          );
+        });
+      }
+    });
+  }, observerOptions);
+
+  sections.forEach((section) => observer.observe(section));
+</script>
+
+</body>
+</html>

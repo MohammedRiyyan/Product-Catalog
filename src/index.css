@@ -1,0 +1,10 @@
+/* Global reset handled in App.css */
+/* This file provides the base HTML/body styles */
+
+:root {
+  color-scheme: dark;
+}
+
+#root {
+  min-height: 100vh;
+}
